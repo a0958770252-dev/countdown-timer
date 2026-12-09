@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>倒數計時器 | Countdown Timer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Fullscreen flashing overlay when time is up -->
+  <div id="alarmOverlay" class="alarm-overlay" aria-hidden="true"></div>
+
+  <main class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>倒數計時器</h1>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggleBtn" class="icon-btn" type="button" title="切換深色／淺色主題" aria-label="切換深色／淺色主題">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="timer-card" aria-label="倒數計時面板">
+      <!-- Status badge -->
+      <div class="status-row">
+        <span id="statusBadge" class="status-badge status-idle">待命中</span>
+        <span id="endTimeHint" class="end-time-hint">請設定時間後按開始</span>
+      </div>
+
+      <!-- Circular progress & digital readout -->
+      <div class="clock-stage">
+        <svg class="progress-ring" viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="ring-track" cx="130" cy="130" r="116" />
+          <circle id="ringProgress" class="ring-progress" cx="130" cy="130" r="116" />
+        </svg>
+
+        <div class="clock-center">
+          <div id="timeDisplay" class="time-display" role="timer" aria-live="polite">00:05:00</div>
+          <div id="subDisplay" class="sub-display">總計 5 分鐘</div>
+        </div>
+      </div>
+
+      <!-- Alarm alert banner (shown when time is up) -->
+      <div id="alarmBanner" class="alarm-banner hidden" role="alert">
+        <div class="alarm-banner-text">
+          <span class="alarm-icon" aria-hidden="true">🔔</span>
+          <div>
+            <strong>時間到！</strong>
+            <p>倒數計時已結束</p>
+          </div>
+        </div>
+        <button id="dismissAlarmBtn" class="btn btn-alarm-stop" type="button">停止提醒</button>
+      </div>
+
+      <!-- Primary controls -->
+      <div class="controls-row">
+        <button id="startPauseBtn" class="btn btn-primary" type="button">開始倒數</button>
+        <button id="resetBtn" class="btn btn-secondary" type="button">重設</button>
+      </div>
+
+      <!-- Manual Time Adjustment -->
+      <section id="adjustSection" class="panel-section" aria-label="手動調整倒數時間">
+        <div class="section-header">
+          <h2>手動調整時間</h2>
+          <span class="section-tip">可直接輸入數字或使用 + / - 調整</span>
+        </div>
+
+        <div class="time-inputs-grid">
+          <div class="time-unit">
+            <label for="hoursInput">時 (Hours)</label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-unit="hours" data-delta="-1" aria-label="減少一小時">−</button>
+              <input id="hoursInput" type="number" min="0" max="99" value="0" inputmode="numeric" />
+              <button class="step-btn" type="button" data-unit="hours" data-delta="1" aria-label="增加一小時">+</button>
+            </div>
+          </div>
+
+          <div class="time-unit">
+            <label for="minutesInput">分 (Minutes)</label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-unit="minutes" data-delta="-1" aria-label="減少一分鐘">−</button>
+              <input id="minutesInput" type="number" min="0" max="59" value="5" inputmode="numeric" />
+              <button class="step-btn" type="button" data-unit="minutes" data-delta="1" aria-label="增加一分鐘">+</button>
+            </div>
+          </div>
+
+          <div class="time-unit">
+            <label for="secondsInput">秒 (Seconds)</label>
+            <div class="stepper">
+              <button class="step-btn" type="button" data-unit="seconds" data-delta="-1" aria-label="減少一秒">−</button>
+              <input id="secondsInput" type="number" min="0" max="59" value="0" inputmode="numeric" />
+              <button class="step-btn" type="button" data-unit="seconds" data-delta="1" aria-label="增加一秒">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick add / presets -->
+        <div class="presets-block">
+          <span class="presets-label">快速設定：</span>
+          <div class="preset-chips">
+            <button class="chip-btn" type="button" data-preset="10">10 秒</button>
+            <button class="chip-btn" type="button" data-preset="30">30 秒</button>
+            <button class="chip-btn" type="button" data-preset="60">1 分</button>
+            <button class="chip-btn" type="button" data-preset="180">3 分</button>
+            <button class="chip-btn" type="button" data-preset="300">5 分</button>
+            <button class="chip-btn" type="button" data-preset="600">10 分</button>
+            <button class="chip-btn" type="button" data-preset="1500">25 分</button>
+          </div>
+        </div>
+
+        <div class="quick-adjust-block">
+          <span class="presets-label">微調秒數：</span>
+          <div class="preset-chips">
+            <button class="chip-btn chip-outline" type="button" data-add="-60">-1 分</button>
+            <button class="chip-btn chip-outline" type="button" data-add="-10">-10 秒</button>
+            <button class="chip-btn chip-outline" type="button" data-add="10">+10 秒</button>
+            <button class="chip-btn chip-outline" type="button" data-add="60">+1 分</button>
+            <button class="chip-btn chip-outline" type="button" data-add="300">+5 分</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alert & Sound Settings -->
+      <section class="panel-section settings-section" aria-label="提醒設定">
+        <div class="section-header">
+          <h2>聲響與閃爍提醒設定</h2>
+          <button id="testAlertBtn" class="btn-link" type="button">測試閃爍與音效</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-item">
+            <label for="soundStyleSelect">提醒音效</label>
+            <select id="soundStyleSelect">
+              <option value="beep">數位雙響嗶聲</option>
+              <option value="chime">清脆三連鈴聲</option>
+              <option value="pulse">急促警報音</option>
+            </select>
+          </div>
+
+          <div class="setting-item">
+            <label for="volumeRange">音量 (<span id="volumeValue">80%</span>)</label>
+            <input id="volumeRange" type="range" min="0" max="100" value="80" />
+          </div>
+
+          <div class="setting-item toggle-item">
+            <label class="switch-label" for="soundEnabledCheck">
+              <input id="soundEnabledCheck" type="checkbox" checked />
+              <span>啟用聲響提醒</span>
+            </label>
+          </div>
+
+          <div class="setting-item toggle-item">
+            <label class="switch-label" for="flashEnabledCheck">
+              <input id="flashEnabledCheck" type="checkbox" checked />
+              <span>時間到畫面閃爍</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <footer class="app-footer">
+      <span>快捷鍵：Space 開始／暫停 · R 重設 · Esc 關閉提醒</span>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
